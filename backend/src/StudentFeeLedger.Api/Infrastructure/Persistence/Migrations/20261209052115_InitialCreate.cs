@@ -295,11 +295,22 @@ END;
 $$ LANGUAGE plpgsql;");
         migrationBuilder.Sql("CREATE TRIGGER trg_payments_append_only BEFORE UPDATE OR DELETE ON payments FOR EACH ROW EXECUTE FUNCTION prevent_ledger_mutation();");
         migrationBuilder.Sql("CREATE TRIGGER trg_payment_reversals_append_only BEFORE UPDATE OR DELETE ON payment_reversals FOR EACH ROW EXECUTE FUNCTION prevent_ledger_mutation();");
+        migrationBuilder.Sql(@"
+CREATE FUNCTION prevent_ledger_truncate() RETURNS trigger AS $$
+BEGIN
+    RAISE EXCEPTION 'TRUNCATE on % is not allowed: the ledger is append-only', TG_TABLE_NAME USING ERRCODE = 'restrict_violation';
+END;
+$$ LANGUAGE plpgsql;");
+        migrationBuilder.Sql("CREATE TRIGGER trg_payments_no_truncate BEFORE TRUNCATE ON payments FOR EACH STATEMENT EXECUTE FUNCTION prevent_ledger_truncate();");
+        migrationBuilder.Sql("CREATE TRIGGER trg_payment_reversals_no_truncate BEFORE TRUNCATE ON payment_reversals FOR EACH STATEMENT EXECUTE FUNCTION prevent_ledger_truncate();");
     }
 
     /// <inheritdoc />
     protected override void Down(MigrationBuilder migrationBuilder)
     {
+        migrationBuilder.Sql("DROP TRIGGER IF EXISTS trg_payment_reversals_no_truncate ON payment_reversals;");
+        migrationBuilder.Sql("DROP TRIGGER IF EXISTS trg_payments_no_truncate ON payments;");
+        migrationBuilder.Sql("DROP FUNCTION IF EXISTS prevent_ledger_truncate();");
         migrationBuilder.Sql("DROP TRIGGER IF EXISTS trg_payment_reversals_append_only ON payment_reversals;");
         migrationBuilder.Sql("DROP TRIGGER IF EXISTS trg_payments_append_only ON payments;");
         migrationBuilder.Sql("DROP FUNCTION IF EXISTS prevent_ledger_mutation();");
