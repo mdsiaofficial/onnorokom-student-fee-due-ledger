@@ -91,8 +91,8 @@ const PaymentForm: React.FC<{ student: StudentDetail }> = ({ student }) => {
           </Field>
           <Field label={t('payment.receivedAt')} htmlFor="pay-time" error={errors.receivedAt}>
             <input id="pay-time" type="datetime-local" className={inputCls} value={receivedAt} max={nowInDhakaInput()} onChange={(e) => setReceivedAt(e.target.value)} />
-            <p className="mt-1 text-xs text-slate-500">{t('payment.receivedAtHint')}</p>
           </Field>
+          <p className="-mt-2 text-xs text-slate-500">{t('payment.receivedAtHint')}</p>
           <FormError error={pay.error} />
           <button type="submit" className={btnPrimary} disabled={pay.isPending || !branch}>
             {pay.isPending ? t('common.saving') : t('payment.submit')}

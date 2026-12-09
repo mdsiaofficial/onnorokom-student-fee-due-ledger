@@ -33,7 +33,9 @@ export const Field: React.FC<{
     <label htmlFor={htmlFor} className="mb-1 block text-sm font-medium text-slate-700">
       {label}
     </label>
-    {children}
+    {error && React.isValidElement<React.HTMLAttributes<HTMLElement>>(children)
+      ? React.cloneElement(children, { 'aria-invalid': true, 'aria-describedby': `${htmlFor}-err` })
+      : children}
     {error && (
       <p id={`${htmlFor}-err`} role="alert" className="mt-1 text-xs text-red-600">
         {error}
