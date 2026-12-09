@@ -16,6 +16,8 @@ public interface IStudentService
 
 public class StudentService : IStudentService
 {
+    private const int MaxSearchLength = 100;
+
     private readonly AppDbContext _context;
 
     public StudentService(AppDbContext context)
@@ -95,6 +97,11 @@ public class StudentService : IStudentService
 
         if (!string.IsNullOrWhiteSpace(search))
         {
+            if (search.Length > MaxSearchLength)
+            {
+                throw ProblemException.BadRequest("INVALID_SEARCH", $"search must be at most {MaxSearchLength} characters.");
+            }
+
             var pattern = "%" + search.Trim().Replace("\\", "\\\\").Replace("%", "\\%").Replace("_", "\\_") + "%";
             query = query.Where(s => EF.Functions.ILike(s.Name, pattern) || EF.Functions.ILike(s.Mobile, pattern));
         }

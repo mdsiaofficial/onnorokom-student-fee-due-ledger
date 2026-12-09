@@ -64,7 +64,8 @@ public class PaymentService : IPaymentService
             .FirstOrDefaultAsync(p => p.IdempotencyKey == key, cancellationToken);
         if (existing is not null)
         {
-            if (existing.StudentId != studentId || existing.Amount != request.Amount || existing.BranchId != request.BranchId)
+            if (existing.StudentId != studentId || existing.Amount != request.Amount || existing.BranchId != request.BranchId
+                || (request.ReceivedAt is { } sent && existing.ReceivedAt.UtcTicks / 10 != sent.UtcTicks / 10))
             {
                 throw ProblemException.Unprocessable("IDEMPOTENCY_KEY_REUSED", "This Idempotency-Key was already used for a different payment.");
             }
@@ -94,6 +95,11 @@ public class PaymentService : IPaymentService
         var seq = await _context.ScalarAsync<long>(
             "UPDATE branch_receipt_counters SET last_seq = last_seq + 1 WHERE branch_id = @p0 RETURNING last_seq",
             cancellationToken, branch.Id);
+        if (seq == 0)
+        {
+            throw new InvalidOperationException($"Receipt counter row is missing for branch {branch.Id}.");
+        }
+
         if (seq > MaxReceiptSeq)
         {
             throw ProblemException.Unprocessable("RECEIPT_SEQUENCE_EXHAUSTED", $"Branch {branch.Name} has used all {MaxReceiptSeq} receipt numbers.");
@@ -170,9 +176,9 @@ public class PaymentService : IPaymentService
             throw AlreadyReversed(paymentId);
         }
 
+        var totals = await TotalsAsync(payment.StudentId, totalPayable, cancellationToken);
         await tx.CommitAsync(cancellationToken);
 
-        var totals = await TotalsAsync(payment.StudentId, totalPayable, cancellationToken);
         return new ReversalResponse(
             reversal.Id, paymentId, payment.ReceiptNo, payment.Amount, reversal.Reason, reversal.ReversedAt,
             new BranchRef(branch.Id, branch.Name, branch.Code), payment.StudentId, totals);

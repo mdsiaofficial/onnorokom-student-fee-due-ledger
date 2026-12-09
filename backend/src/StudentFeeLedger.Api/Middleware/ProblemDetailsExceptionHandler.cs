@@ -30,12 +30,12 @@ public class ProblemDetailsExceptionHandler : IExceptionHandler
             title = problemEx.Title;
             detail = problemEx.Detail;
         }
-        else if (exception is BadHttpRequestException badHttpEx)
+        else if (exception is BadHttpRequestException)
         {
             statusCode = StatusCodes.Status400BadRequest;
             code = "BAD_REQUEST";
             title = "Bad Request";
-            detail = badHttpEx.Message;
+            detail = "The request could not be parsed.";
         }
         else
         {
