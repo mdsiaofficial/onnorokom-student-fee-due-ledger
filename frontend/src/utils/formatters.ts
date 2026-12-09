@@ -54,3 +54,6 @@ export const formatNumber = (n: number, lang: Lang = 'bn'): string =>
   new Intl.NumberFormat(locale(lang)).format(n);
 
 export const formatMoney = (n: number, lang: Lang = 'bn'): string => `৳ ${formatNumber(n, lang)}`;
+
+/** Backend returns the branch code as a number; show it as the 3-digit code. */
+export const formatBranchCode = (c: string | number): string => String(c).padStart(3, '0');

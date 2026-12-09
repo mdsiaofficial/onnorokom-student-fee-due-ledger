@@ -15,7 +15,7 @@ import {
   Empty, Field, FormError, PageContainer, QueryError, btnPrimary, btnSecondary, cardCls, inputCls, tdCls, thCls,
 } from '@/components/ui';
 import { useLang } from '@/hooks/useLang';
-import { formatMoney } from '@/utils/formatters';
+import { formatBranchCode, formatMoney } from '@/utils/formatters';
 
 const MAX_FEE = 100_000_000;
 const validFee = (v: string) => /^\d+$/.test(v.trim()) && Number(v) >= 1 && Number(v) <= MAX_FEE;
@@ -36,7 +36,7 @@ const BranchSection: React.FC = () => {
     busy.current = true;
     try {
       const b = await create.mutateAsync(name.trim());
-      toast.success(t('setup.branchCreated', { name: b.name, code: b.code }));
+      toast.success(t('setup.branchCreated', { name: b.name, code: formatBranchCode(b.code) }));
       setName('');
     } catch {
       /* shown via create.error */
@@ -65,7 +65,7 @@ const BranchSection: React.FC = () => {
           <thead><tr><th className={thCls}>{t('setup.branchName')}</th><th className={thCls}>{t('setup.code')}</th></tr></thead>
           <tbody className="divide-y divide-slate-100">
             {query.data.map((b) => (
-              <tr key={b.id}><td className={tdCls}>{b.name}</td><td className={`${tdCls} font-mono`}>{b.code}</td></tr>
+              <tr key={b.id}><td className={tdCls}>{b.name}</td><td className={`${tdCls} font-mono`}>{formatBranchCode(b.code)}</td></tr>
             ))}
           </tbody>
         </table>

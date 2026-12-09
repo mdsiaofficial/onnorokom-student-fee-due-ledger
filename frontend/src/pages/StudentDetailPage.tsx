@@ -12,7 +12,7 @@ import {
 } from '@/components/ui';
 import { useCurrentBranch } from '@/hooks/useCurrentBranch';
 import { useLang } from '@/hooks/useLang';
-import { dhakaInputToIso, formatDhakaDateTime, formatMoney, nowInDhakaInput } from '@/utils/formatters';
+import { dhakaInputToIso, formatBranchCode, formatDhakaDateTime, formatMoney, nowInDhakaInput } from '@/utils/formatters';
 import { newIdempotencyKey } from '@/utils/idempotency';
 
 const PaymentForm: React.FC<{ student: StudentDetail }> = ({ student }) => {
@@ -157,7 +157,7 @@ const PaymentsTable: React.FC<{ payments: PaymentItem[]; onReverse: (p: PaymentI
         <thead>
           <tr>
             {['receiptNo', 'amount', 'branch', 'receivedAt', 'status'].map((k) => <th key={k} className={thCls}>{t(`payment.${k}`)}</th>)}
-            <th className={thCls}><span className="sr-only">{t('reversal.submit')}</span></th>
+            <th className={thCls}><span className="sr-only">{t('reversal.button')}</span></th>
           </tr>
         </thead>
         <tbody className="divide-y divide-slate-100">
@@ -210,7 +210,7 @@ export const StudentDetailPage: React.FC = () => {
         <>
           <section className={cardCls}>
             <h2 className="text-xl font-bold">{s.name}</h2>
-            <p className="mb-4 text-sm text-slate-600">{s.mobile} · {s.program.name} · {s.branch.name} ({s.branch.code}) · {formatDhakaDateTime(s.createdAt, lang)}</p>
+            <p className="mb-4 text-sm text-slate-600">{s.mobile} · {s.program.name} · {s.branch.name} ({formatBranchCode(s.branch.code)}) · {formatDhakaDateTime(s.createdAt, lang)}</p>
             <table className="mb-4 w-full">
               <thead>
                 <tr>{['course', 'fee', 'discount', 'payable'].map((k) => <th key={k} className={thCls}>{t(`student.${k}`)}</th>)}</tr>

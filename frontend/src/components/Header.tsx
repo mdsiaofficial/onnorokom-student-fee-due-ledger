@@ -5,6 +5,7 @@ import { Globe, GraduationCap } from 'lucide-react';
 import { useLanguageStore } from '@/stores/languageStore';
 import { useCurrentBranch } from '@/hooks/useCurrentBranch';
 import { NoBranchNotice } from './ui';
+import { formatBranchCode } from '@/utils/formatters';
 
 const links = [
   ['/setup', 'setup'],
@@ -43,7 +44,7 @@ export const Header: React.FC = () => {
             {!branch && <option value="">{t('branch.select')}</option>}
             {branches?.map((b) => (
               <option key={b.id} value={b.id}>
-                {b.name} ({b.code})
+                {b.name} ({formatBranchCode(b.code)})
               </option>
             ))}
           </select>
