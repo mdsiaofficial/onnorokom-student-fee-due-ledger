@@ -34,12 +34,13 @@ public static class FeeCalculator
         var remainders = new long[fees.Count];
         for (var i = 0; i < fees.Count; i++)
         {
-            shares[i] = totalDiscount * fees[i] / totalFee;
-            remainders[i] = totalDiscount * fees[i] % totalFee;
+            var product = (Int128)totalDiscount * fees[i];
+            shares[i] = (long)(product / totalFee);
+            remainders[i] = (long)(product % totalFee);
         }
 
         var leftover = totalDiscount - shares.Sum();
-        foreach (var i in Enumerable.Range(0, fees.Count).OrderByDescending(i => remainders[i]).ThenBy(i => i).Take((int)leftover))
+        foreach (var i in Enumerable.Range(0, fees.Count).OrderByDescending(i => remainders[i]).ThenBy(i => i).Take(checked((int)leftover)))
         {
             shares[i]++;
         }

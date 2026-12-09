@@ -8,6 +8,7 @@ public static class Limits
 {
     public const long MaxFee = 100_000_000;
     public const long MaxPayment = 1_000_000_000;
+    public const int MaxCourses = 100;
 }
 
 public class CreateBranchRequestValidator : AbstractValidator<CreateBranchRequest>
@@ -52,6 +53,7 @@ public class CreateProgramRequestValidator : AbstractValidator<CreateProgramRequ
             .Cascade(CascadeMode.Stop)
             .NotNull().WithMessage("At least one course is required.")
             .Must(c => c!.Count > 0).WithMessage("At least one course is required.")
+            .Must(c => c!.Count <= Limits.MaxCourses).WithMessage($"A program can have at most {Limits.MaxCourses} courses.")
             .Must(c => c!.All(x => x is not null)).WithMessage("Courses cannot contain null items.")
             .Must(c => c!.Select(x => (x.Name ?? string.Empty).Trim().ToLowerInvariant()).Distinct().Count() == c!.Count)
             .WithMessage("Course names must be unique within a program.");
@@ -93,6 +95,7 @@ public class CreateStudentRequestValidator : AbstractValidator<CreateStudentRequ
             .Cascade(CascadeMode.Stop)
             .NotNull().WithMessage("Select at least one course.")
             .Must(c => c!.Count > 0).WithMessage("Select at least one course.")
+            .Must(c => c!.Count <= Limits.MaxCourses).WithMessage($"At most {Limits.MaxCourses} courses can be selected.")
             .Must(c => c!.Distinct().Count() == c!.Count).WithMessage("Duplicate course ids are not allowed.");
 
         RuleFor(x => x.DiscountPercent)
