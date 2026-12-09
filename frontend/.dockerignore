@@ -1,0 +1,14 @@
+node_modules/
+dist/
+dist-ssr/
+.vite/
+*.local
+.git/
+.gitignore
+*.log
+Dockerfile
+.dockerignore
+# Environment files are injected at runtime by Docker Compose (env_file),
+# never baked into the image.
+.env
+.env.*

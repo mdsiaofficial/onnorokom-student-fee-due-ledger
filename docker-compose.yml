@@ -1,0 +1,119 @@
+services:
+  db:
+    image: postgres:19-alpine
+    container_name: student_fee_ledger_db
+    restart: unless-stopped
+    command: ["postgres", "-c", "max_connections=250"]
+    # Database bootstrap credentials live in backend/.env — one file to rotate.
+    env_file:
+      - ./backend/.env
+    volumes:
+      - db-data:/var/lib/postgresql
+    # Port 5432 is internal within Docker network (uncomment ports to inspect from host)
+    # ports:
+    #   - "5432:5432"
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER:-postgres}"]
+      interval: 5s
+      timeout: 5s
+      retries: 5
+      start_period: 5s
+
+  redis:
+    image: redis:8-alpine
+    container_name: student_fee_ledger_redis
+    restart: unless-stopped
+    # Cache only (branch/program lists). Nothing durable lives here, so no volume and no host port.
+    command: ["redis-server", "--save", "", "--appendonly", "no"]
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+      start_period: 3s
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: student_fee_ledger_backend
+    restart: unless-stopped
+    ports:
+      - "8080:8080"
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    develop:
+      watch:
+        - action: rebuild
+          path: ./backend/src
+        - action: rebuild
+          path: ./backend/StudentFeeLedger.sln
+    # Backend configuration: database and Redis connections, CORS origins.
+    env_file:
+      - ./backend/.env
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://localhost:8080/health/ready > /dev/null || exit 1"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+      start_period: 10s
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: student_fee_ledger_frontend
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    depends_on:
+      backend:
+        condition: service_healthy
+    develop:
+      watch:
+        - action: sync
+          path: ./frontend/src
+          target: /app/src
+        - action: sync
+          path: ./frontend/public
+          target: /app/public
+        - action: sync
+          path: ./frontend/index.html
+          target: /app/index.html
+        - action: rebuild
+          path: ./frontend/package.json
+    # Frontend configuration: the backend URL the browser should call.
+    env_file:
+      - ./frontend/.env
+
+  backend-tests:
+    profiles: ["test"]
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+      target: test-runner
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    env_file:
+      - ./backend/.env
+    environment:
+      SEED_DEMO_DATA: "false"
+      ASPNETCORE_ENVIRONMENT: Development
+
+  k6:
+    profiles: ["loadtest"]
+    image: grafana/k6
+    network_mode: host
+    volumes:
+      - ./scripts/load-test:/scripts:ro
+    command: ["run", "/scripts/payments.js"]
+
+volumes:
+  db-data:
+    name: student_fee_ledger_db_data

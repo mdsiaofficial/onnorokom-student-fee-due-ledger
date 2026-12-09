@@ -1,0 +1,27 @@
+Microsoft Visual Studio Solution File, Format Version 12.00
+# Visual Studio Version 17
+VisualStudioVersion = 17.0.31903.59
+MinimumVisualStudioVersion = 10.0.40219.1
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "StudentFeeLedger.Api", "src\StudentFeeLedger.Api\StudentFeeLedger.Api.csproj", "{A7E89C35-51C3-4B9F-8B41-A26DF25BE4B1}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "StudentFeeLedger.Tests", "tests\StudentFeeLedger.Tests\StudentFeeLedger.Tests.csproj", "{D1C85A6E-286F-4853-96A1-94B546DE14F2}"
+EndProject
+Global
+	GlobalSection(SolutionConfigurationPlatforms) = preSolution
+		Debug|Any CPU = Debug|Any CPU
+		Release|Any CPU = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(ProjectConfigurationPlatforms) = postSolution
+		{A7E89C35-51C3-4B9F-8B41-A26DF25BE4B1}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{A7E89C35-51C3-4B9F-8B41-A26DF25BE4B1}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{A7E89C35-51C3-4B9F-8B41-A26DF25BE4B1}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{A7E89C35-51C3-4B9F-8B41-A26DF25BE4B1}.Release|Any CPU.Build.0 = Release|Any CPU
+		{D1C85A6E-286F-4853-96A1-94B546DE14F2}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{D1C85A6E-286F-4853-96A1-94B546DE14F2}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{D1C85A6E-286F-4853-96A1-94B546DE14F2}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{D1C85A6E-286F-4853-96A1-94B546DE14F2}.Release|Any CPU.Build.0 = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(SolutionProperties) = preSolution
+		HideSolutionNode = FALSE
+	EndGlobalSection
+EndGlobal

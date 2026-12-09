@@ -1,0 +1,18 @@
+bin/
+obj/
+publish/
+.vs/
+.vscode/
+.idea/
+*.user
+*.suo
+*.sln.docstates
+*.log
+.git/
+.gitignore
+Dockerfile
+.dockerignore
+# Environment files are injected at runtime by Docker Compose (env_file),
+# never baked into the image.
+.env
+.env.*
