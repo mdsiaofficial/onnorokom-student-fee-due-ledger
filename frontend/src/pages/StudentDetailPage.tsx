@@ -232,7 +232,7 @@ export const StudentDetailPage: React.FC = () => {
               <div className={`rounded-xl p-3 ${s.totals.due > 0 ? 'bg-red-50' : 'bg-emerald-50'}`}><dt className="text-xs text-slate-500">{t('student.due')}</dt><dd className={`text-lg font-bold ${s.totals.due > 0 ? 'text-red-600' : 'text-emerald-700'}`}>{formatMoney(s.totals.due, lang)}</dd></div>
             </dl>
           </section>
-          <PaymentForm student={s} />
+          <PaymentForm key={s.id} student={s} />
           <section className={cardCls}>
             <h2 className="mb-3 text-lg font-semibold">{t('payment.history')}</h2>
             <PaymentsTable payments={s.payments} onReverse={setReversing} />
