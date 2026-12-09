@@ -1,0 +1,59 @@
+# Build artifacts - .NET
+bin/
+obj/
+publish/
+
+# Build artifacts - Node / Vite / Frontend
+node_modules/
+dist/
+dist-ssr/
+*.local
+.vite/
+*.tsbuildinfo
+
+# Environment files (preserve template)
+.env
+.env.*
+!.env.example
+# The two service env files are tracked on purpose: they hold local-development
+# placeholders only (no real credentials) and they keep `docker compose up`
+# working without a manual setup step. Override a value for a single run with
+# the shell environment, e.g. HOLD_DURATION_SECONDS=30 docker compose up -d.
+!backend/.env
+!frontend/.env
+
+# Databases
+*.db
+*.db-shm
+*.db-wal
+*.sqlite
+*.sqlite3
+
+# IDE / Editor configuration
+.vs/
+.vscode/
+.idea/
+*.user
+*.userosscache
+*.suo
+*.sln.docstates
+
+# Operating System files
+.DS_Store
+Thumbs.db
+ehthumbs.db
+
+# Logs
+*.log
+logs/
+
+# Docker compose overrides
+docker-compose.override.yml
+
+# Assignment Brief and Private Documents / Notes (per assignment confidentiality instructions)
+2026-12-02-assignment-brief-software-engineer-bangla-2.*
+*assignment-brief*
+*.pdf
+private/
+notes/
+*.private.*
