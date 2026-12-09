@@ -13,9 +13,11 @@ public class CatalogCache
     public const string ProgramsKey = "catalog:programs:v1";
 
     // Absolute expiry bounds staleness if an invalidation is lost (Redis outage, or a read racing a write).
+    private static readonly TimeSpan Ttl = TimeSpan.FromSeconds(60);
+
     private static readonly DistributedCacheEntryOptions EntryOptions = new()
     {
-        AbsoluteExpirationRelativeToNow = TimeSpan.FromSeconds(60)
+        AbsoluteExpirationRelativeToNow = Ttl
     };
 
     private static readonly TimeSpan BackoffAfterFailure = TimeSpan.FromSeconds(10);
@@ -32,11 +34,22 @@ public class CatalogCache
 
     private bool Suspended => Environment.TickCount64 < Interlocked.Read(ref _skipUntilTick);
 
-    private void Suspend(Exception ex, string operation)
+    private void Suspend(Exception ex, string operation, TimeSpan? duration = null)
     {
-        Interlocked.Exchange(ref _skipUntilTick, Environment.TickCount64 + (long)BackoffAfterFailure.TotalMilliseconds);
+        var pause = duration ?? BackoffAfterFailure;
+        ExtendSuspension(pause);
         _logger.LogWarning(ex, "Redis cache {Operation} failed; serving from the database (cache paused for {Seconds}s).",
-            operation, BackoffAfterFailure.TotalSeconds);
+            operation, pause.TotalSeconds);
+    }
+
+    private void ExtendSuspension(TimeSpan pause)
+    {
+        var until = Environment.TickCount64 + (long)pause.TotalMilliseconds;
+        long current;
+        while ((current = Interlocked.Read(ref _skipUntilTick)) < until
+            && Interlocked.CompareExchange(ref _skipUntilTick, until, current) != current)
+        {
+        }
     }
 
     public async Task<T> GetOrCreateAsync<T>(string key, Func<Task<T>> factory, CancellationToken cancellationToken)
@@ -80,6 +93,14 @@ public class CatalogCache
 
     public async Task InvalidateAsync(string key)
     {
+        if (Suspended)
+        {
+            // Redis is down or unreachable: don't wait on a timeout. The entry may survive, so keep bypassing
+            // the cache for a full TTL; by then any entry written before this change has expired.
+            ExtendSuspension(Ttl);
+            return;
+        }
+
         try
         {
             // Not tied to the request's cancellation token: a half-finished invalidation would leave stale data.
@@ -87,7 +108,8 @@ public class CatalogCache
         }
         catch (Exception ex)
         {
-            Suspend(ex, "invalidate");
+            // Entries written before now expire within one TTL, so bypassing the cache that long makes the lost invalidation safe.
+            Suspend(ex, "invalidate", Ttl);
         }
     }
 }
