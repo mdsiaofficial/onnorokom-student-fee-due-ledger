@@ -122,7 +122,10 @@ const ReverseModal: React.FC<{ payment: PaymentItem; onClose: () => void; onStal
       toast.success(t('reversal.success', { receiptNo: r.receiptNo }), 8000);
       onClose();
     } catch (err) {
-      if ((err as { code?: string })?.code === 'ALREADY_REVERSED') onStale();
+      if ((err as { code?: string })?.code === 'ALREADY_REVERSED') {
+        onStale();
+        onClose();
+      }
     } finally {
       busy.current = false;
     }
