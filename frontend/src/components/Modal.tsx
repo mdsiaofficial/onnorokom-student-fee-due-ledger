@@ -19,8 +19,8 @@ export const Modal: React.FC<ModalProps> = ({ isOpen, onClose, title, children }
   const previouslyFocused = useRef<HTMLElement | null>(null);
 
   // `onClose` is usually an inline arrow, so it changes identity on every parent render.
-  // Keeping it in a ref keeps the focus effect tied to `isOpen` only — otherwise the
-  // class list's 3-second polling would restore focus and pull it out of the dialog.
+  // Keeping it in a ref keeps the focus effect tied to `isOpen` only — otherwise a
+  // parent re-render (e.g. a query refetch) would restore focus and pull it out of the dialog.
   const onCloseRef = useRef(onClose);
   onCloseRef.current = onClose;
 

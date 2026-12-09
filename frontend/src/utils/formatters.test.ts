@@ -15,6 +15,7 @@ describe('Dhaka time', () => {
   });
   it('formats in Dhaka regardless of host zone', () => {
     expect(formatDhakaDateTime('2026-12-09T18:30:00Z', 'en')).toContain('10 Dec 2026');
+    expect(formatDhakaDateTime('2026-12-09T18:30:00Z', 'en')).toMatch(/12:30/);
   });
 });
 

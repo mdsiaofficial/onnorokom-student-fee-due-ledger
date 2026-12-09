@@ -87,10 +87,10 @@ const PaymentForm: React.FC<{ student: StudentDetail }> = ({ student }) => {
         <form onSubmit={submit} noValidate className="space-y-3">
           <p className="text-sm text-slate-600">{t('payment.branchInfo', { branch: branch?.name ?? '—' })}</p>
           <Field label={t('payment.amount')} htmlFor="pay-amount" error={errors.amount}>
-            <input id="pay-amount" className={inputCls} inputMode="numeric" value={amount} onChange={(e) => setAmount(e.target.value)} />
+            <input id="pay-amount" className={inputCls} inputMode="numeric" value={amount} onChange={(e) => { pay.reset(); setAmount(e.target.value); }} />
           </Field>
           <Field label={t('payment.receivedAt')} htmlFor="pay-time" error={errors.receivedAt}>
-            <input id="pay-time" type="datetime-local" className={inputCls} value={receivedAt} max={nowInDhakaInput()} onChange={(e) => setReceivedAt(e.target.value)} />
+            <input id="pay-time" type="datetime-local" className={inputCls} value={receivedAt} max={nowInDhakaInput()} onChange={(e) => { pay.reset(); setReceivedAt(e.target.value); }} />
           </Field>
           <p className="-mt-2 text-xs text-slate-500">{t('payment.receivedAtHint')}</p>
           <FormError error={pay.error} />

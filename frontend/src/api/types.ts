@@ -18,7 +18,7 @@ export interface NormalizedError {
 export interface Branch {
   id: string;
   name: string;
-  code: string | number;
+  code: number;
   createdAt: string;
 }
 export type BranchRef = Pick<Branch, 'id' | 'name' | 'code'>;

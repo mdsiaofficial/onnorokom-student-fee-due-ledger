@@ -8,10 +8,10 @@ import {
   StudentSummary,
 } from './types';
 
-export const fetchStudents = async (search: string, branchId?: string) =>
+export const fetchStudents = async (search: string) =>
   (
     await apiClient.get<StudentSummary[]>('/students', {
-      params: { search: search || undefined, branchId },
+      params: { search: search || undefined },
     })
   ).data;
 export const fetchStudent = async (id: string) =>
