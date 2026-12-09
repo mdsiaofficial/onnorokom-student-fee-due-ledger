@@ -1,6 +1,21 @@
-@tailwind base;
-@tailwind components;
-@tailwind utilities;
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Noto Sans Bengali Variable", system-ui, -apple-system, sans-serif;
+  --animate-fadeIn: fadeIn 150ms ease-out;
+
+  @keyframes fadeIn {
+    0% { opacity: 0; }
+    100% { opacity: 1; }
+  }
+}
+
+/* v4 defaults borders to currentColor; keep the v3 look */
+@layer base {
+  *, ::after, ::before, ::backdrop, ::file-selector-button {
+    border-color: var(--color-slate-200);
+  }
+}
 
 @layer base {
   body {

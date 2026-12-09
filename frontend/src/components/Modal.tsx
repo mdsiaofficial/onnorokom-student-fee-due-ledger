@@ -84,7 +84,7 @@ export const Modal: React.FC<ModalProps> = ({ isOpen, onClose, title, children }
       role="dialog"
       aria-modal="true"
       aria-labelledby={titleId}
-      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-sm animate-fadeIn motion-reduce:animate-none"
+      className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/50 backdrop-blur-xs animate-fadeIn motion-reduce:animate-none"
       onMouseDown={(e) => {
         // Only a press that starts on the backdrop itself dismisses the dialog.
         if (e.target === e.currentTarget) onClose();
@@ -93,7 +93,7 @@ export const Modal: React.FC<ModalProps> = ({ isOpen, onClose, title, children }
       <div
         ref={panelRef}
         tabIndex={-1}
-        className="bg-white rounded-2xl shadow-xl max-w-md w-full overflow-hidden border border-slate-100 outline-none"
+        className="bg-white rounded-2xl shadow-xl max-w-md w-full overflow-hidden border border-slate-100 outline-hidden"
       >
         <div className="flex items-center justify-between px-6 py-4 border-b border-slate-100">
           <h3 id={titleId} className="text-lg font-bold text-slate-800">

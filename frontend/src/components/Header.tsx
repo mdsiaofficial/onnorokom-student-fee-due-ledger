@@ -20,7 +20,7 @@ export const Header: React.FC = () => {
   const { branch, branches, query, setBranchId } = useCurrentBranch();
 
   return (
-    <header className="sticky top-0 z-40 border-b border-slate-200 bg-white shadow-sm">
+    <header className="sticky top-0 z-40 border-b border-slate-200 bg-white shadow-xs">
       <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6 lg:px-8">
         <NavLink to="/students" className="flex items-center gap-2 text-lg font-bold text-slate-900">
           <span className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-600 text-white">
