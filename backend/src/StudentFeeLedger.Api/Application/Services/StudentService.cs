@@ -10,7 +10,7 @@ namespace StudentFeeLedger.Api.Application.Services;
 public interface IStudentService
 {
     Task<StudentDetailResponse> AdmitAsync(CreateStudentRequest request, CancellationToken cancellationToken);
-    Task<IReadOnlyList<StudentListItem>> ListAsync(string? search, Guid? branchId, int limit, CancellationToken cancellationToken);
+    Task<IReadOnlyList<StudentListItem>> ListAsync(string? search, string? name, string? mobile, Guid? branchId, Guid? programId, int limit, CancellationToken cancellationToken);
     Task<StudentDetailResponse> GetAsync(Guid studentId, CancellationToken cancellationToken);
 }
 
@@ -86,7 +86,7 @@ public class StudentService : IStudentService
         return await GetAsync(student.Id, cancellationToken);
     }
 
-    public async Task<IReadOnlyList<StudentListItem>> ListAsync(string? search, Guid? branchId, int limit, CancellationToken cancellationToken)
+    public async Task<IReadOnlyList<StudentListItem>> ListAsync(string? search, string? name, string? mobile, Guid? branchId, Guid? programId, int limit, CancellationToken cancellationToken)
     {
         var query = _context.Students.AsNoTracking().AsQueryable();
 
@@ -95,15 +95,27 @@ public class StudentService : IStudentService
             query = query.Where(s => s.BranchId == branchId);
         }
 
-        if (!string.IsNullOrWhiteSpace(search))
+        if (programId is not null)
         {
-            if (search.Length > MaxSearchLength)
-            {
-                throw ProblemException.BadRequest("INVALID_SEARCH", $"search must be at most {MaxSearchLength} characters.");
-            }
+            query = query.Where(s => s.ProgramId == programId);
+        }
 
-            var pattern = "%" + search.Trim().Replace("\\", "\\\\").Replace("%", "\\%").Replace("_", "\\_") + "%";
-            query = query.Where(s => EF.Functions.ILike(s.Name, pattern) || EF.Functions.ILike(s.Mobile, pattern));
+        var searchPattern = SearchPattern(search, "search");
+        if (searchPattern is not null)
+        {
+            query = query.Where(s => EF.Functions.ILike(s.Name, searchPattern) || EF.Functions.ILike(s.Mobile, searchPattern));
+        }
+
+        var namePattern = SearchPattern(name, "name");
+        if (namePattern is not null)
+        {
+            query = query.Where(s => EF.Functions.ILike(s.Name, namePattern));
+        }
+
+        var mobilePattern = SearchPattern(mobile, "mobile");
+        if (mobilePattern is not null)
+        {
+            query = query.Where(s => EF.Functions.ILike(s.Mobile, mobilePattern));
         }
 
         var rows = await query
@@ -123,6 +135,22 @@ public class StudentService : IStudentService
             .ToListAsync(cancellationToken);
 
         return rows.Select(r => new StudentListItem(r.Id, r.Name, r.Mobile, r.Branch, r.Program, r.TotalPayable, r.Paid, r.TotalPayable - r.Paid, r.CreatedAt)).ToList();
+    }
+
+    private static string? SearchPattern(string? value, string param)
+    {
+        var trimmed = value?.Trim();
+        if (string.IsNullOrEmpty(trimmed))
+        {
+            return null;
+        }
+
+        if (trimmed.Length > MaxSearchLength)
+        {
+            throw ProblemException.BadRequest("INVALID_SEARCH", $"{param} must be at most {MaxSearchLength} characters.");
+        }
+
+        return "%" + trimmed.Replace("\\", "\\\\").Replace("%", "\\%").Replace("_", "\\_") + "%";
     }
 
     public async Task<StudentDetailResponse> GetAsync(Guid studentId, CancellationToken cancellationToken)
@@ -157,7 +185,7 @@ public class StudentService : IStudentService
                     Ref(p.Branch!),
                     p.ReceivedAt,
                     p.CreatedAt,
-                    p.Reversal is null ? null : new ReversalInfo(p.Reversal.Id, p.Reversal.Reason, p.Reversal.ReversedAt, Ref(p.Reversal.Branch!))))
+                    p.Reversal is null ? null : new ReversalInfo(p.Reversal.Id, p.Reversal.ReceiptNo, p.Reversal.Reason, p.Reversal.ReversedAt, Ref(p.Reversal.Branch!))))
                 .ToList());
     }
 

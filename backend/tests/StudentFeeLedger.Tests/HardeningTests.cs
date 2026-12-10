@@ -72,6 +72,9 @@ public class HardeningTests : IClassFixture<StudentFeeLedgerApiFactory>
     {
         await (await _client.GetAsync($"/students?search={new string('a', 101)}")).AssertProblemAsync(HttpStatusCode.BadRequest, "INVALID_SEARCH");
         Assert.Equal(HttpStatusCode.OK, (await _client.GetAsync($"/students?search={new string('a', 100)}")).StatusCode);
+        await (await _client.GetAsync($"/students?name={new string('a', 101)}")).AssertProblemAsync(HttpStatusCode.BadRequest, "INVALID_SEARCH");
+        await (await _client.GetAsync($"/students?mobile={new string('a', 101)}")).AssertProblemAsync(HttpStatusCode.BadRequest, "INVALID_SEARCH");
+        Assert.Equal(HttpStatusCode.OK, (await _client.GetAsync("/students?name=%20%20")).StatusCode);
     }
 
     [Fact]
@@ -149,7 +152,9 @@ public class HardeningTests : IClassFixture<StudentFeeLedgerApiFactory>
         Assert.InRange(active, 0, 1000);
         Assert.Equal(active, detail.Totals.TotalPaid);
         Assert.Equal(1000 - active, detail.Totals.Due);
-        var seqs = detail.Payments.Select(p => long.Parse(p.ReceiptNo[3..])).Order().ToList();
+        var seqs = detail.Payments.Select(p => long.Parse(p.ReceiptNo[3..]))
+            .Concat(detail.Payments.Where(p => p.Reversal?.ReceiptNo is not null).Select(p => long.Parse(p.Reversal!.ReceiptNo![3..])))
+            .Order().ToList();
         Assert.Equal(Enumerable.Range(1, seqs.Count).Select(n => (long)n), seqs);
     }
 

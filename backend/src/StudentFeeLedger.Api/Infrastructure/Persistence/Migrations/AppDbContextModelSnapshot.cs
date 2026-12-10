@@ -16,7 +16,7 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
     // If you encounter a merge conflict in the line below, it means you need to
     // discard one of the migration branches and recreate its migrations on top of
     // the other branch. See https://aka.ms/efcore-docs-migrations-conflicts for more info.
-    public override string LastMigrationId => "20261209052115_InitialCreate";
+    public override string LastMigrationId => "20261210072729_AddReversalReceiptNo";
 
     protected override void BuildModel(ModelBuilder modelBuilder)
     {
@@ -211,6 +211,16 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                     .HasColumnType("character varying(500)")
                     .HasColumnName("reason");
 
+                b.Property<string>("ReceiptNo")
+                    .HasMaxLength(10)
+                    .HasColumnType("character(10)")
+                    .HasColumnName("receipt_no")
+                    .IsFixedLength();
+
+                b.Property<long?>("ReceiptSeq")
+                    .HasColumnType("bigint")
+                    .HasColumnName("receipt_seq");
+
                 b.Property<DateTimeOffset>("ReversedAt")
                     .HasColumnType("timestamp with time zone")
                     .HasColumnName("reversed_at");
@@ -221,6 +231,14 @@ partial class AppDbContextModelSnapshot : ModelSnapshot
                 b.HasIndex("PaymentId")
                     .IsUnique()
                     .HasDatabaseName("ix_payment_reversals_payment_id");
+
+                b.HasIndex("ReceiptNo")
+                    .IsUnique()
+                    .HasDatabaseName("ix_payment_reversals_receipt_no");
+
+                b.HasIndex("BranchId", "ReceiptSeq")
+                    .IsUnique()
+                    .HasDatabaseName("ix_payment_reversals_branch_id_receipt_seq");
 
                 b.HasIndex("BranchId", "ReversedAt")
                     .HasDatabaseName("ix_payment_reversals_branch_id_reversed_at");

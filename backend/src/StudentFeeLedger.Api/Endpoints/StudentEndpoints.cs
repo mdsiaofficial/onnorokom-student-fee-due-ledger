@@ -35,7 +35,10 @@ public static class StudentEndpoints
         // shortcut: newest-first list capped by `limit` (default 200, max 1000) instead of paging; add keyset paging when needed.
         group.MapGet("", async (
             string? search,
+            string? name,
+            string? mobile,
             string? branchId,
+            string? programId,
             int? limit,
             IStudentService studentService,
             CancellationToken cancellationToken) =>
@@ -46,12 +49,18 @@ public static class StudentEndpoints
                 parsedBranch = RouteId.Parse(branchId, "BRANCH_NOT_FOUND", "Branch");
             }
 
+            Guid? parsedProgram = null;
+            if (!string.IsNullOrWhiteSpace(programId))
+            {
+                parsedProgram = RouteId.Parse(programId, "PROGRAM_NOT_FOUND", "Program");
+            }
+
             if (limit is < 1 or > MaxListLimit)
             {
                 throw ProblemException.BadRequest("INVALID_LIMIT", $"limit must be between 1 and {MaxListLimit}.");
             }
 
-            return Results.Ok(await studentService.ListAsync(search, parsedBranch, limit ?? DefaultListLimit, cancellationToken));
+            return Results.Ok(await studentService.ListAsync(search, name, mobile, parsedBranch, parsedProgram, limit ?? DefaultListLimit, cancellationToken));
         })
         .WithName("GetStudents")
         .Produces<IReadOnlyList<StudentListItem>>(StatusCodes.Status200OK)

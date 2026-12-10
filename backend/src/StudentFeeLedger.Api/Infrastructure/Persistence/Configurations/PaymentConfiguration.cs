@@ -38,11 +38,15 @@ public class PaymentReversalConfiguration : IEntityTypeConfiguration<PaymentReve
     {
         builder.ToTable("payment_reversals");
         builder.HasKey(r => r.Id);
+        builder.Property(r => r.ReceiptNo).HasColumnType("character(10)").IsFixedLength().HasMaxLength(10);
+        builder.Property(r => r.ReceiptSeq);
         builder.Property(r => r.Reason).HasMaxLength(500).IsRequired();
         builder.Property(r => r.ReversedAt).IsRequired();
         builder.HasOne(r => r.Branch).WithMany().HasForeignKey(r => r.BranchId).OnDelete(DeleteBehavior.Restrict);
 
         builder.HasIndex(r => r.PaymentId).IsUnique();
+        builder.HasIndex(r => r.ReceiptNo).IsUnique();
+        builder.HasIndex(r => new { r.BranchId, r.ReceiptSeq }).IsUnique();
         builder.HasIndex(r => new { r.BranchId, r.ReversedAt });
     }
 }

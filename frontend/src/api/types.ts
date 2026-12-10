@@ -78,6 +78,7 @@ export interface StudentTotals {
 }
 export interface PaymentReversal {
   id: string;
+  receiptNo: string | null;
   reason: string;
   reversedAt: string;
   branch: BranchRef;
@@ -124,6 +125,7 @@ export interface ReversalResult {
   id: string;
   paymentId: string;
   receiptNo: string;
+  paymentReceiptNo: string;
   amount: number;
   reason: string;
   reversedAt: string;
@@ -143,7 +145,8 @@ export interface CollectionPayment {
 export interface CollectionReversal {
   id: string;
   paymentId: string;
-  receiptNo: string;
+  receiptNo: string | null;
+  paymentReceiptNo: string;
   studentId: string;
   studentName: string;
   amount: number;

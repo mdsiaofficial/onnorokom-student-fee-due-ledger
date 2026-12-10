@@ -7,6 +7,34 @@ Branches admit students into programs (a program is a set of courses with fees),
 Design choices and trade-offs are in [`DECISIONS.md`](DECISIONS.md), the stack in [`TECH_STACK.md`](TECH_STACK.md), and AI usage in [`AI_USAGE.md`](AI_USAGE.md).
 
 ---
+## Before details - in short
+
+Start using docker:
+
+```bash
+docker compose up --build -d
+```
+
+Stop the docker:
+
+```bash
+docker compose down
+```
+
+Automatic test:
+
+  ```bash
+  docker compose --profile test build backend-tests
+  docker compose --profile test run --rm backend-tests
+  ```
+
+Load test k6:
+
+```bash
+docker compose up -d --build db redis backend
+docker run --rm --network host -i grafana/k6 run - < scripts/load-test/payments.js
+# or: docker compose --profile loadtest run --rm k6
+```
 
 ## 1. Quick Start
 
@@ -21,7 +49,7 @@ docker compose up --build -d
 * **Interactive Swagger Docs**: [http://localhost:8080/swagger](http://localhost:8080/swagger)
 * **Health Readiness**: [http://localhost:8080/health/ready](http://localhost:8080/health/ready) (liveness: `/health/live`)
 
-On first start the backend applies the migrations and seeds three demo branches (Dhaka, Chattogram, Sylhet) and two demo programs, so the UI is usable immediately. Seeding only happens on an empty database (`SEED_DEMO_DATA`).
+On first start the backend applies the migrations and seeds a demo dataset, so the UI is usable immediately: 6 branches (Dhaka, Chattogram, Sylhet, Khulna, Rajshahi, Barishal), 6 programs with courses, and the same 10 demo students in every branch (60 total) covering full, partial, installment, historical, cross-branch and small payments, no payment, and reversed payments at varied discounts. Seeding only happens on an empty database (`SEED_DEMO_DATA`).
 
 To stop all containers (data is kept in a named volume):
 ```bash
@@ -46,7 +74,7 @@ The UI is Bangla by default; the **English / বাংলা** toggle in the hea
    * *New program*: a program name plus one or more courses, each with a fee in whole BDT.
    * *Programs & courses*: edit a course fee. A changed fee only applies to **new** admissions; existing students keep the fee they were admitted at.
 2. **Admission** (`/admission`) — student name, mobile (7–15 digits, optional leading `+`), program, one or more of its courses, and a discount percent (0–100, up to 2 decimals). The saved admission shows the total fee, discount and payable.
-3. **Students** (`/students`) — the newest students first, with total payable / paid / due. Search by name or mobile; the list is capped (default 200). Click **Details**.
+3. **Students** (`/students`) — the newest students first for the header branch, with total payable / paid / due. Search by name or mobile; the list is capped (default 200). Click **Details**.
 4. **Student details** (`/students/:id`)
    * *Take payment*: amount (whole BDT, not above the current due). The receiving branch is the one chosen in the header (the cashier's branch — it may differ from the admission branch). *Received at* is optional: leave it empty for "now", or enter a past time in Bangladesh time. On success the receipt number (e.g. `0010000001`) is shown.
    * Double-clicking or retrying after a timeout never takes the payment twice (the form sends an `Idempotency-Key`).
@@ -157,7 +185,7 @@ Each app owns one env file, loaded by Docker Compose (`env_file:`). Both files a
 | `POSTGRES_USER` / `POSTGRES_PASSWORD` / `POSTGRES_DB` | `postgres` / `postgres` / `student_fee_ledger` | Bootstraps the `db` service |
 | `ConnectionStrings__Default` | `Host=db;Port=5432;Database=student_fee_ledger;Username=postgres;Password=postgres;Include Error Detail=true;` | PostgreSQL connection used by the API. Keep credentials in sync with the `POSTGRES_*` values |
 | `REDIS_CONNECTION_STRING` | `redis:6379` | Redis for the branch/program cache. **Empty** → in-memory cache (no Redis needed). Unreachable → the API falls back to the database |
-| `SEED_DEMO_DATA` | `true` | Seed demo branches/programs when the database is empty |
+| `SEED_DEMO_DATA` | `true` | Seed the demo dataset (6 branches, 6 programs, 60 students with payments and reversals) when the database is empty |
 | `CORS_ALLOWED_ORIGINS` | `http://localhost:3000` | Comma-separated browser origins allowed to call the API |
 
 ### `frontend/.env`
@@ -194,7 +222,7 @@ Base URL `http://localhost:8080`. JSON is camelCase; errors are RFC 7807-style `
 | 4 | `GET /programs` | List programs with courses (cached) | 200 | — |
 | 5 | `PATCH /courses/{courseId}` | Change a course's current fee (new admissions only) | 200 | 400 `INVALID_COURSE_DATA`, 404 `COURSE_NOT_FOUND` |
 | 6 | `POST /students` | Admit a student (fee snapshot + discount) | 201 | 400 `INVALID_STUDENT_DATA` / `INVALID_DISCOUNT_PERCENT`, 404 `BRANCH_NOT_FOUND` / `PROGRAM_NOT_FOUND` / `COURSE_NOT_FOUND`, 422 `COURSE_NOT_IN_PROGRAM` |
-| 7 | `GET /students?search=&branchId=&limit=` | List students, newest first (`limit` 1–1000, default 200; `search` ≤ 100 chars) | 200 | 400 `INVALID_LIMIT` / `INVALID_SEARCH`, 404 `BRANCH_NOT_FOUND` |
+| 7 | `GET /students?search=&name=&mobile=&branchId=&programId=&limit=` | List students, newest first (`limit` 1–1000, default 200; `search`/`name`/`mobile` ≤ 100 chars) | 200 | 400 `INVALID_LIMIT` / `INVALID_SEARCH`, 404 `BRANCH_NOT_FOUND` / `PROGRAM_NOT_FOUND` |
 | 8 | `GET /students/{studentId}` | Student with courses, totals and payments (+ reversal info) | 200 | 404 `STUDENT_NOT_FOUND` |
 | 9 | `POST /students/{studentId}/payments` | Take a payment. **Header `Idempotency-Key` required.** Body: `branchId`, `amount`, optional `receivedAt` | 201 (200 + `Idempotent-Replayed: true` on replay) | 400 `IDEMPOTENCY_KEY_REQUIRED` / `INVALID_IDEMPOTENCY_KEY` / `INVALID_PAYMENT_DATA`, 404 `STUDENT_NOT_FOUND` / `BRANCH_NOT_FOUND`, 422 `AMOUNT_EXCEEDS_DUE` / `FUTURE_RECEIVED_AT` / `IDEMPOTENCY_KEY_REUSED` / `RECEIPT_SEQUENCE_EXHAUSTED` |
 | 10 | `POST /payments/{paymentId}/reversal` | Reverse a payment (body: `reason`, required) | 201 | 400 `INVALID_REVERSAL_DATA`, 404 `PAYMENT_NOT_FOUND`, 409 `ALREADY_REVERSED` |

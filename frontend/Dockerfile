@@ -1,4 +1,4 @@
-FROM node:26-alpine
+FROM node:26-slim
 WORKDIR /app
 
 # Copy dependency specifications

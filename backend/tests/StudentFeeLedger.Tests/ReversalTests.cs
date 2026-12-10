@@ -49,7 +49,11 @@ public class ReversalTests : IClassFixture<StudentFeeLedgerApiFactory>
         var reversal = await (await _client.ReverseAsync(payment.Id, "  Wrong student  ")).ReadOkAsync<ReversalResponse>(HttpStatusCode.Created);
 
         Assert.Equal(payment.Id, reversal.PaymentId);
-        Assert.Equal(payment.ReceiptNo, reversal.ReceiptNo);
+        Assert.Equal(payment.ReceiptNo, reversal.PaymentReceiptNo);
+        Assert.NotEqual(payment.ReceiptNo, reversal.ReceiptNo);
+        Assert.Equal(10, reversal.ReceiptNo.Length);
+        Assert.StartsWith(payment.ReceiptNo[..3], reversal.ReceiptNo);
+        Assert.Equal(long.Parse(payment.ReceiptNo[3..]) + 1, long.Parse(reversal.ReceiptNo[3..]));
         Assert.Equal("Wrong student", reversal.Reason);
         Assert.Equal(400, reversal.Amount);
         Assert.Equal(branch.Id, reversal.Branch.Id);
@@ -65,9 +69,12 @@ public class ReversalTests : IClassFixture<StudentFeeLedgerApiFactory>
         var student = await _client.NewStudentWithPayableAsync(branch, 1000);
 
         var first = await _client.PayOkAsync(student.Id, branch.Id, 100);
-        (await _client.ReverseAsync(first.Id)).EnsureSuccessStatusCode();
+        var reversal = await (await _client.ReverseAsync(first.Id)).ReadOkAsync<ReversalResponse>(HttpStatusCode.Created);
         var second = await _client.PayOkAsync(student.Id, branch.Id, 100);
 
+        // The reversal consumed the next sequence number, so the next payment is first + 2.
+        Assert.Equal(long.Parse(first.ReceiptNo[3..]) + 1, long.Parse(reversal.ReceiptNo[3..]));
+        Assert.Equal(long.Parse(first.ReceiptNo[3..]) + 2, long.Parse(second.ReceiptNo[3..]));
         Assert.True(long.Parse(second.ReceiptNo) > long.Parse(first.ReceiptNo));
         Assert.NotEqual(first.ReceiptNo, second.ReceiptNo);
     }
@@ -109,8 +116,10 @@ public class ReversalTests : IClassFixture<StudentFeeLedgerApiFactory>
         var accepted = payments.Count(p => p.Result.StatusCode == HttpStatusCode.Created);
         Assert.Equal(accepted + 1, detail.Payments.Count);
 
-        // numbers are gapless even though one was reversed
-        var seqs = detail.Payments.Select(p => long.Parse(p.ReceiptNo[3..])).OrderBy(n => n).ToList();
+        // numbers are gapless across payments and the reversal (one shared counter)
+        var seqs = detail.Payments.Select(p => long.Parse(p.ReceiptNo[3..]))
+            .Concat(detail.Payments.Where(p => p.Reversal?.ReceiptNo is not null).Select(p => long.Parse(p.Reversal!.ReceiptNo![3..])))
+            .OrderBy(n => n).ToList();
         Assert.Equal(Enumerable.Range(1, seqs.Count).Select(n => (long)n), seqs);
     }
 }

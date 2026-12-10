@@ -3,15 +3,17 @@ import { Link } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
 import { useCollectionsQuery } from '@/api/queries';
 import { TableSkeleton } from '@/components/LoadingSkeleton';
-import { ReportShell, useReportBranch } from '@/components/ReportShell';
+import { ReportShell } from '@/components/ReportShell';
 import { Empty, Field, QueryError, cardCls, inputCls, tdCls, thCls } from '@/components/ui';
+import { useCurrentBranch } from '@/hooks/useCurrentBranch';
 import { useLang } from '@/hooks/useLang';
 import { formatDhakaDate, formatDhakaDateTime, formatMoney, todayInDhaka } from '@/utils/formatters';
 
 export const CollectionsPage: React.FC = () => {
   const { t } = useTranslation();
   const lang = useLang();
-  const { branchId, branches, setOverride } = useReportBranch();
+  const { branch } = useCurrentBranch();
+  const branchId = branch?.id ?? null;
   const [date, setDate] = useState(todayInDhaka());
   const query = useCollectionsQuery(branchId, date);
   const r = query.data;
@@ -26,9 +28,6 @@ export const CollectionsPage: React.FC = () => {
   return (
     <ReportShell
       title={t('collections.title')}
-      branchId={branchId}
-      branches={branches}
-      onBranch={setOverride}
       extra={
         <Field label={t('collections.date')} htmlFor="col-date">
           <input id="col-date" type="date" className={inputCls} value={date} max={todayInDhaka()} onChange={(e) => setDate(e.target.value)} />
@@ -72,7 +71,10 @@ export const CollectionsPage: React.FC = () => {
                 <tbody className="divide-y divide-slate-100">
                   {r.reversals.map((p) => (
                     <tr key={p.id}>
-                      <td className={`${tdCls} font-mono`}>{p.receiptNo}</td>
+                      <td className={`${tdCls} font-mono`}>
+                        {p.receiptNo ?? p.paymentReceiptNo}
+                        <p className="text-xs font-normal">{t('reversal.reversesReceipt', { receiptNo: p.paymentReceiptNo })}</p>
+                      </td>
                       <td className={tdCls}><Link className="text-emerald-700 underline" to={`/students/${p.studentId}`}>{p.studentName}</Link></td>
                       <td className={tdCls}>{formatMoney(p.amount, lang)}</td>
                       <td className={tdCls}>{p.reason}</td>

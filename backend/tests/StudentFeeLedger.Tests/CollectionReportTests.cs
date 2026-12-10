@@ -55,7 +55,8 @@ public class CollectionReportTests : IClassFixture<StudentFeeLedgerApiFactory>
         var reversalDay = DateOnly.FromDateTime(reversal.ReversedAt.ToOffset(TimeSpan.FromHours(6)).DateTime).ToString("yyyy-MM-dd");
         var today = await _client.GetCollectionsAsync(branch.Id, reversalDay);
         var row = Assert.Single(today.Reversals);
-        Assert.Equal(old.ReceiptNo, row.ReceiptNo);
+        Assert.Equal(reversal.ReceiptNo, row.ReceiptNo);
+        Assert.Equal(old.ReceiptNo, row.PaymentReceiptNo);
         Assert.Equal(300, row.Amount);
         Assert.Equal("Wrong amount", row.Reason);
         Assert.Equal(student.Id, row.StudentId);
