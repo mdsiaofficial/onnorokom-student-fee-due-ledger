@@ -8,10 +8,22 @@ import {
   StudentSummary,
 } from './types';
 
-export const fetchStudents = async (search: string) =>
+export interface StudentFilters {
+  name: string;
+  mobile: string;
+  branchId: string;
+  programId: string;
+}
+
+export const fetchStudents = async (filters: StudentFilters) =>
   (
     await apiClient.get<StudentSummary[]>('/students', {
-      params: { search: search || undefined },
+      params: {
+        name: filters.name || undefined,
+        mobile: filters.mobile || undefined,
+        branchId: filters.branchId || undefined,
+        programId: filters.programId || undefined,
+      },
     })
   ).data;
 export const fetchStudent = async (id: string) =>

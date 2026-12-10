@@ -2,20 +2,22 @@ import React from 'react';
 import { useTranslation } from 'react-i18next';
 import { useDueReportQuery } from '@/api/queries';
 import { TableSkeleton } from '@/components/LoadingSkeleton';
-import { ReportShell, useReportBranch } from '@/components/ReportShell';
+import { ReportShell } from '@/components/ReportShell';
 import { Empty, QueryError, cardCls, tdCls, thCls } from '@/components/ui';
+import { useCurrentBranch } from '@/hooks/useCurrentBranch';
 import { useLang } from '@/hooks/useLang';
 import { formatMoney, formatNumber } from '@/utils/formatters';
 
 export const DueReportPage: React.FC = () => {
   const { t } = useTranslation();
   const lang = useLang();
-  const { branchId, branches, setOverride } = useReportBranch();
+  const { branch } = useCurrentBranch();
+  const branchId = branch?.id ?? null;
   const query = useDueReportQuery(branchId);
   const r = query.data;
 
   return (
-    <ReportShell title={t('dueReport.title')} branchId={branchId} branches={branches} onBranch={setOverride}>
+    <ReportShell title={t('dueReport.title')}>
       {query.isLoading && <TableSkeleton rows={4} />}
       {query.isError && <QueryError error={query.error} onRetry={() => query.refetch()} />}
       {r && (

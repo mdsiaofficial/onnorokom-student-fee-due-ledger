@@ -91,7 +91,7 @@
   },
   "students": {
     "title": "Students",
-    "search": "Search by name or mobile",
+    "allPrograms": "All programs",
     "noMatch": "No student matches this search.",
     "empty": "No students admitted yet.",
     "details": "Details"
@@ -122,6 +122,7 @@
     "reasonLabel": "Reason",
     "submit": "Confirm reversal",
     "button": "Reverse",
+    "reversesReceipt": "Reverses receipt {{receiptNo}}",
     "success": "Reversal completed. Receipt no {{receiptNo}}"
   },
   "collections": {

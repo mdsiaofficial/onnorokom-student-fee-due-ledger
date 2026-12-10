@@ -14,6 +14,7 @@ import { useCurrentBranch } from '@/hooks/useCurrentBranch';
 import { useLang } from '@/hooks/useLang';
 import { dhakaInputToIso, formatBranchCode, formatDhakaDateTime, formatMoney, nowInDhakaInput } from '@/utils/formatters';
 import { newIdempotencyKey } from '@/utils/idempotency';
+import { buildPaymentRows } from '@/utils/paymentRows';
 
 const PaymentForm: React.FC<{ student: StudentDetail }> = ({ student }) => {
   const { t } = useTranslation();
@@ -164,26 +165,28 @@ const PaymentsTable: React.FC<{ payments: PaymentItem[]; onReverse: (p: PaymentI
           </tr>
         </thead>
         <tbody className="divide-y divide-slate-100">
-          {payments.map((p) => (
-            <tr key={p.id} className={p.reversal ? 'bg-slate-50 text-slate-500' : ''}>
-              <td className={`${tdCls} font-mono ${p.reversal ? 'line-through' : ''}`}>{p.receiptNo}</td>
-              <td className={`${tdCls} ${p.reversal ? 'line-through' : ''}`}>{formatMoney(p.amount, lang)}</td>
-              <td className={tdCls}>{p.branch.name}</td>
-              <td className={tdCls}>{formatDhakaDateTime(p.receivedAt, lang)}</td>
+          {buildPaymentRows(payments).map((row) => (
+            <tr key={row.id}>
+              <td className={`${tdCls} font-mono`}>{row.receiptNo}</td>
+              <td className={`${tdCls} ${row.kind === 'reversal' ? 'text-red-700' : ''}`}>
+                {row.kind === 'reversal' ? '−' : '+'}{formatMoney(Math.abs(row.amount), lang)}
+              </td>
+              <td className={tdCls}>{row.branchName}</td>
+              <td className={tdCls}>{formatDhakaDateTime(row.at, lang)}</td>
               <td className={tdCls}>
-                {p.reversal ? (
+                {row.kind === 'reversal' ? (
                   <div>
                     <span className="rounded-full border border-red-200 bg-red-50 px-2 py-0.5 text-xs font-semibold text-red-700">{t('payment.reversed')}</span>
-                    <p className="mt-1 text-xs">{t('reversal.reasonLabel')}: {p.reversal.reason}</p>
-                    <p className="text-xs">{formatDhakaDateTime(p.reversal.reversedAt, lang)} · {p.reversal.branch.name}</p>
+                    <p className="mt-1 text-xs">{t('reversal.reversesReceipt', { receiptNo: row.reversesReceiptNo })}</p>
+                    <p className="mt-1 text-xs">{t('reversal.reasonLabel')}: {row.reason}</p>
                   </div>
-                ) : (
+                ) : !row.payment.reversal ? (
                   <span className="rounded-full border border-emerald-200 bg-emerald-50 px-2 py-0.5 text-xs font-semibold text-emerald-700">{t('payment.valid')}</span>
-                )}
+                ) : null}
               </td>
               <td className={tdCls}>
-                {!p.reversal && (
-                  <button type="button" className={btnSecondary} onClick={() => onReverse(p)}>
+                {row.kind === 'payment' && !row.payment.reversal && (
+                  <button type="button" className={btnSecondary} onClick={() => onReverse(row.payment)}>
                     <Undo2 className="h-4 w-4" /> {t('reversal.button')}
                   </button>
                 )}

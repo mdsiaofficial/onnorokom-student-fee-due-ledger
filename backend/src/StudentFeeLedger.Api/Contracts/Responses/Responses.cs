@@ -15,7 +15,7 @@ public record StudentCourseResponse(Guid CourseId, string Name, long Fee, long D
 public record StudentTotals(
     long TotalFee, decimal DiscountPercent, long DiscountAmount, long TotalPayable, long TotalPaid, long Due);
 
-public record ReversalInfo(Guid Id, string Reason, DateTimeOffset ReversedAt, BranchRef Branch);
+public record ReversalInfo(Guid Id, string? ReceiptNo, string Reason, DateTimeOffset ReversedAt, BranchRef Branch);
 
 public record PaymentItem(
     Guid Id,
@@ -65,6 +65,7 @@ public record ReversalResponse(
     Guid Id,
     Guid PaymentId,
     string ReceiptNo,
+    string PaymentReceiptNo,
     long Amount,
     string Reason,
     DateTimeOffset ReversedAt,
@@ -78,7 +79,8 @@ public record CollectionPaymentRow(
 public record CollectionReversalRow(
     Guid Id,
     Guid PaymentId,
-    string ReceiptNo,
+    string? ReceiptNo,
+    string PaymentReceiptNo,
     Guid StudentId,
     string StudentName,
     long Amount,

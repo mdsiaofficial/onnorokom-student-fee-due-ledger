@@ -157,11 +157,29 @@ public class PaymentService : IPaymentService
         }
 
         var branch = await _context.Branches.AsNoTracking().FirstAsync(b => b.Id == payment.BranchId, cancellationToken);
+
+        // A reversal is its own financial document on the same per-branch counter as payments.
+        // Same transaction as the insert: a rollback also rolls the counter back, so numbers stay gapless.
+        var seq = await _context.ScalarAsync<long>(
+            "UPDATE branch_receipt_counters SET last_seq = last_seq + 1 WHERE branch_id = @p0 RETURNING last_seq",
+            cancellationToken, branch.Id);
+        if (seq == 0)
+        {
+            throw new InvalidOperationException($"Receipt counter row is missing for branch {branch.Id}.");
+        }
+
+        if (seq > MaxReceiptSeq)
+        {
+            throw ProblemException.Unprocessable("RECEIPT_SEQUENCE_EXHAUSTED", $"Branch {branch.Name} has used all {MaxReceiptSeq} receipt numbers.");
+        }
+
         var reversal = new PaymentReversal
         {
             Id = Guid.CreateVersion7(),
             PaymentId = paymentId,
-            BranchId = payment.BranchId,
+            BranchId = branch.Id,
+            ReceiptSeq = seq,
+            ReceiptNo = $"{branch.Code:D3}{seq:D7}",
             Reason = request.Reason!.Trim(),
             ReversedAt = DateTimeOffset.UtcNow
         };
@@ -180,7 +198,7 @@ public class PaymentService : IPaymentService
         await tx.CommitAsync(cancellationToken);
 
         return new ReversalResponse(
-            reversal.Id, paymentId, payment.ReceiptNo, payment.Amount, reversal.Reason, reversal.ReversedAt,
+            reversal.Id, paymentId, reversal.ReceiptNo!, payment.ReceiptNo, payment.Amount, reversal.Reason, reversal.ReversedAt,
             new BranchRef(branch.Id, branch.Name, branch.Code), payment.StudentId, totals);
     }
 

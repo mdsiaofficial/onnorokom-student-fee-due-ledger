@@ -91,7 +91,7 @@
   },
   "students": {
     "title": "স্টুডেন্ট তালিকা",
-    "search": "নাম বা মোবাইল দিয়ে খুঁজুন",
+    "allPrograms": "সব প্রোগ্রাম",
     "noMatch": "এই খোঁজার সাথে মেলে এমন কোনো স্টুডেন্ট নেই।",
     "empty": "এখনো কোনো স্টুডেন্ট ভর্তি হয়নি।",
     "details": "বিস্তারিত"
@@ -122,6 +122,7 @@
     "reasonLabel": "কারণ",
     "submit": "Reverse নিশ্চিত করুন",
     "button": "Reverse",
+    "reversesReceipt": "রসিদ {{receiptNo}} Reverse করা হয়েছে",
     "success": "Reverse সম্পন্ন হয়েছে। রসিদ নং {{receiptNo}}"
   },
   "collections": {

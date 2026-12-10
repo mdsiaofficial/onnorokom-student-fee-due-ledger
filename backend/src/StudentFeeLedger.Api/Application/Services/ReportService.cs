@@ -40,7 +40,7 @@ public class ReportService : IReportService
             .Where(r => r.BranchId == branchId && r.ReversedAt >= start && r.ReversedAt < end)
             .OrderBy(r => r.ReversedAt).ThenBy(r => r.Payment!.ReceiptNo)
             .Select(r => new CollectionReversalRow(
-                r.Id, r.PaymentId, r.Payment!.ReceiptNo, r.Payment.StudentId, r.Payment.Student!.Name,
+                r.Id, r.PaymentId, r.ReceiptNo, r.Payment!.ReceiptNo, r.Payment.StudentId, r.Payment.Student!.Name,
                 r.Payment.Amount, r.Reason, r.ReversedAt, r.Payment.ReceivedAt))
             .ToListAsync(cancellationToken);
 

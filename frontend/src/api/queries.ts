@@ -16,8 +16,12 @@ export const keys = {
 export const useBranchesQuery = () => useQuery({ queryKey: keys.branches, queryFn: setup.fetchBranches });
 export const useProgramsQuery = () => useQuery({ queryKey: keys.programs, queryFn: setup.fetchPrograms });
 
-export const useStudentsQuery = (search: string) =>
-  useQuery({ queryKey: [...keys.students, search], queryFn: () => students.fetchStudents(search) });
+export const useStudentsQuery = (filters: students.StudentFilters) =>
+  useQuery({
+    queryKey: [...keys.students, filters.name, filters.mobile, filters.branchId, filters.programId],
+    queryFn: () => students.fetchStudents(filters),
+    enabled: !!filters.branchId,
+  });
 export const useStudentQuery = (id: string) =>
   useQuery({ queryKey: keys.student(id), queryFn: () => students.fetchStudent(id) });
 

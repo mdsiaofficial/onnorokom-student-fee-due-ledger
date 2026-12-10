@@ -252,18 +252,66 @@ public class ApiContractTests : IClassFixture<StudentFeeLedgerApiFactory>
     }
 
     [Fact]
+    public async Task Students_List_FiltersByNameMobileBranchAndProgram_AndCombined()
+    {
+        var branch = await _client.NewBranchAsync();
+        var otherBranch = await _client.NewBranchAsync();
+        var program = await _client.NewProgramAsync(1000);
+        var otherProgram = await _client.NewProgramAsync(1000);
+        var tag = Guid.NewGuid().ToString("N")[..10];
+        var mobile = $"019{Random.Shared.Next(10000000, 99999999)}";
+
+        var student = await (await _client.PostAsJsonAsync("/students", new
+        {
+            name = $"Filter-{tag}",
+            mobile,
+            branchId = branch.Id,
+            programId = program.Id,
+            courseIds = program.Courses.Select(c => c.Id),
+            discountPercent = 0
+        })).ReadOkAsync<StudentDetailResponse>(HttpStatusCode.Created);
+
+        var byName = await (await _client.GetAsync($"/students?name={tag.ToUpperInvariant()}")).ReadOkAsync<List<StudentListItem>>(HttpStatusCode.OK);
+        Assert.Contains(byName, s => s.Id == student.Id);
+        var byNameMobileFragment = await (await _client.GetAsync($"/students?name={mobile[3..]}")).ReadOkAsync<List<StudentListItem>>(HttpStatusCode.OK);
+        Assert.DoesNotContain(byNameMobileFragment, s => s.Id == student.Id);
+
+        var byMobile = await (await _client.GetAsync($"/students?mobile={mobile[3..]}")).ReadOkAsync<List<StudentListItem>>(HttpStatusCode.OK);
+        Assert.Contains(byMobile, s => s.Id == student.Id);
+        var byMobileNameFragment = await (await _client.GetAsync($"/students?mobile={tag}")).ReadOkAsync<List<StudentListItem>>(HttpStatusCode.OK);
+        Assert.DoesNotContain(byMobileNameFragment, s => s.Id == student.Id);
+
+        var byProgram = await (await _client.GetAsync($"/students?programId={program.Id}")).ReadOkAsync<List<StudentListItem>>(HttpStatusCode.OK);
+        Assert.Contains(byProgram, s => s.Id == student.Id);
+        var byOtherProgram = await (await _client.GetAsync($"/students?programId={otherProgram.Id}")).ReadOkAsync<List<StudentListItem>>(HttpStatusCode.OK);
+        Assert.Empty(byOtherProgram);
+
+        var combined = await (await _client.GetAsync($"/students?name={tag}&mobile={mobile}&branchId={branch.Id}&programId={program.Id}")).ReadOkAsync<List<StudentListItem>>(HttpStatusCode.OK);
+        Assert.Single(combined, s => s.Id == student.Id);
+        var combinedMismatch = await (await _client.GetAsync($"/students?name={tag}&mobile={mobile}&branchId={otherBranch.Id}&programId={program.Id}")).ReadOkAsync<List<StudentListItem>>(HttpStatusCode.OK);
+        Assert.Empty(combinedMismatch);
+
+        var searchAndNameMismatch = await (await _client.GetAsync($"/students?search={tag}&name=zz{tag}")).ReadOkAsync<List<StudentListItem>>(HttpStatusCode.OK);
+        Assert.Empty(searchAndNameMismatch);
+
+        await (await _client.GetAsync("/students?programId=nope")).AssertProblemAsync(HttpStatusCode.NotFound, "PROGRAM_NOT_FOUND");
+    }
+
+    [Fact]
     public async Task StudentDetail_ListsPaymentsNewestFirst_WithReversalInfo()
     {
         var branch = await _client.NewBranchAsync();
         var student = await _client.NewStudentWithPayableAsync(branch, 1000);
         var older = await _client.PayOkAsync(student.Id, branch.Id, 100, DateTimeOffset.UtcNow.AddDays(-2));
         var newer = await _client.PayOkAsync(student.Id, branch.Id, 200, DateTimeOffset.UtcNow.AddDays(-1));
-        (await _client.ReverseAsync(older.Id, "Duplicate entry")).EnsureSuccessStatusCode();
+        var reversal = await (await _client.ReverseAsync(older.Id, "Duplicate entry")).ReadOkAsync<ReversalResponse>(HttpStatusCode.Created);
 
         var detail = await _client.GetStudentAsync(student.Id);
 
         Assert.Equal([newer.Id, older.Id], detail.Payments.Select(p => p.Id));
         Assert.Null(detail.Payments[0].Reversal);
+        Assert.Equal(reversal.ReceiptNo, detail.Payments[1].Reversal!.ReceiptNo);
+        Assert.NotEqual(older.ReceiptNo, detail.Payments[1].Reversal!.ReceiptNo);
         Assert.Equal("Duplicate entry", detail.Payments[1].Reversal!.Reason);
         Assert.Equal(branch.Id, detail.Payments[1].Reversal!.Branch.Id);
         Assert.Equal(new StudentTotals(1000, 0, 0, 1000, 200, 800), detail.Totals);
